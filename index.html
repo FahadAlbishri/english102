@@ -809,5 +809,25 @@ var App = (function () {
 })();
 
 </script>
+<script id="fresh">
+/* Always show the newest version: asks for the version number (never from the browser's memory) and moves to it by itself.
+   It waits while the student is in a lesson, a practice or an exam. */
+(function () {
+  var B = 'f52f6a2e08e8', want = null, last = 0, busy = false;
+  if (location.protocol === 'file:' || !window.fetch) return;
+  if (/[?&]v=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { }
+  var tried = /[?&]v=([\w-]+)/.exec(performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).name || '');
+  function free() { return !(window.Store && Store.s.exam) && !document.querySelector('[data-d=main],[data-e]'); }
+  function move() {
+    if (!want || busy || !free() || (tried && tried[1] === want)) return; var n = want; busy = true;
+    fetch(location.pathname, { cache: 'reload' }).catch(function () { }).then(function () { return fetch(location.pathname + '?v=' + n, { cache: 'reload' }); }).then(function (r) { return r.text(); }).then(function (t) { busy = false; if (t.indexOf("B = '" + n + "'") > -1 && free()) location.replace(location.pathname + '?v=' + n + location.hash); }).catch(function () { busy = false; });
+  }
+  function check() {
+    if (want) { move(); return; } if (Date.now() - last < 30000) return; last = Date.now();
+    fetch('version.json?t=' + last, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.v && j.v !== B) { want = j.v; move(); } }).catch(function () { });
+  }
+  check(); addEventListener('pageshow', check); addEventListener('hashchange', function () { setTimeout(check, 50); }); document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
 </body>
 </html>
